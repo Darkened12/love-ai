@@ -34,10 +34,21 @@ export class AuthService {
     return this.ensureAccessToken().pipe(map(() => void 0));
   }
 
+  private isTokenExpired(token: string): boolean {
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      return payload.exp * 1000 <= Date.now();
+    } catch {
+      return true;
+    }
+  }
+
   ensureAccessToken(): Observable<string | null> {
-    if (this.accessToken) {
+    if (this.accessToken && !this.isTokenExpired(this.accessToken)) {
       return of(this.accessToken);
     }
+
+    this.accessToken = null;
 
     if (!this.refreshToken) {
       return of(null);
